@@ -1,0 +1,144 @@
+# Example configuration file for Vibration Data Simulator
+
+# Number of samples to generate
+num_samples: 100
+
+# Output directory
+output_dir: ./synthetic_vibration_data
+
+# Base signal configuration
+base_config:
+  signal_type: bearing_fault
+  duration: 2.0  # seconds
+  shaft_speed: 30.0  # Hz
+  bpfi: 162.9  # Ball Pass Frequency Inner race (Hz)
+  base_amplitude: 0.1  # Background vibration level
+  fault_amplitude: 1.0  # Fault impulse amplitude
+  noise_level: 0.05  # Base noise level
+
+# Variation configuration for dataset generation
+variation_config:
+  # Fault severity levels (amplitude scaling factors)
+  severity_levels: [0.5, 0.8, 1.0, 1.2, 1.5, 1.8, 2.0]
+  
+  # Noise levels (percentage)
+  noise_levels: [1, 2, 3, 4, 5]
+  
+  # Operating speeds (Hz)
+  speed_variations: [15, 20, 25, 30, 35, 40]
+  
+  # Load conditions
+  load_conditions: [constant, sinusoidal, random, step]
+  
+  # Load modulation percentages
+  load_modulation_range: [10, 15, 20, 25, 30]
+
+# Transformation pipeline for each sample
+# You can define specific transformation sequences
+transformation_pipeline:
+  - type: amplitude_scaling
+    probability: 1.0  # Always apply
+    parameters:
+      scaling_factor_range: [0.5, 2.0]
+      
+  - type: frequency_noise
+    probability: 0.8  # Apply to 80% of samples
+    parameters:
+      noise_level_range: [1, 5]
+      band_low: 80
+      band_high: 1000
+      
+  - type: harmonic_injection
+    probability: 0.6  # Apply to 60% of samples
+    parameters:
+      harmonic_multipliers: [2, 3, 4]
+      severity_based: true  # Adjust based on fault severity
+      
+  - type: load_modulation
+    probability: 0.7
+    parameters:
+      modulation_percent_range: [10, 30]
+      modulation_types: [constant, sinusoidal, random]
+      
+  - type: artifact_injection
+    probability: 0.3  # Apply to 30% of samples
+    parameters:
+      artifact_types: [electrical_60hz, mechanical_looseness]
+      
+# Advanced fault progression configuration
+fault_progression:
+  enabled: true
+  stages:
+    - name: healthy
+      severity: 0
+      transformations: []
+      
+    - name: early_fault
+      severity: 1
+      transformations:
+        - type: amplitude_scaling
+          parameters:
+            scaling_factor: 1.1
+        - type: impulse_variation
+          parameters:
+            variation_percent: 1
+            variation_type: random
+            
+    - name: developing_fault
+      severity: 2
+      transformations:
+        - type: amplitude_scaling
+          parameters:
+            scaling_factor: 1.3
+        - type: harmonic_injection
+          parameters:
+            fundamental_freq: 162.9
+            harmonic_multipliers: [2]
+        - type: impulse_variation
+          parameters:
+            variation_percent: 2
+            variation_type: progressive
+            
+    - name: moderate_fault
+      severity: 3
+      transformations:
+        - type: amplitude_scaling
+          parameters:
+            scaling_factor: 1.5
+        - type: harmonic_injection
+          parameters:
+            fundamental_freq: 162.9
+            harmonic_multipliers: [2, 3]
+        - type: sideband_modulation
+          parameters:
+            carrier_freq: 162.9
+            modulation_freq: 30
+            num_sidebands: 1
+            
+    - name: severe_fault
+      severity: 4
+      transformations:
+        - type: amplitude_scaling
+          parameters:
+            scaling_factor: 1.8
+        - type: harmonic_injection
+          parameters:
+            fundamental_freq: 162.9
+            harmonic_multipliers: [2, 3, 4]
+        - type: sideband_modulation
+          parameters:
+            carrier_freq: 162.9
+            modulation_freq: 30
+            num_sidebands: 2
+        - type: impulse_variation
+          parameters:
+            variation_percent: 5
+            variation_type: progressive
+
+# Metadata and logging configuration
+metadata:
+  enable_logging: true
+  log_format: json  # or yaml
+  include_waveform_stats: true
+  include_frequency_peaks: true
+  track_transformations: true
